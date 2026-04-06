@@ -1,0 +1,221 @@
+THREE-MODULE TRADE SYSTEM — PROJECT STRUCTURE
+==============================================
+
+microservice/                                # Root project (Gradle multi-module launcher)
+│
+├── build.gradle                             # Root Gradle build — depends on all 3 submodules
+├── settings.gradle                          # Declares: lpco-module, payment-module, oga-module
+│
+├── src/
+│   ├── main/
+│   │   ├── java/com/nbr/microservice/
+│   │   │   └── MicroserviceApplication.java # Starts all 3 modules in one JVM
+│   │   └── resources/
+│   │       └── application.properties       # Root-level (placeholder, modules use own files)
+│   └── test/
+│       └── java/com/nbr/microservice/
+│           └── MicroserviceApplicationTests.java
+│
+├── lpco-module/                             # LPCO Service (Port 8081)
+│   ├── build.gradle                         # Module Gradle build + bootRun config
+│   ├── settings.gradle                      # Standalone project name: lpco-module
+│   └── src/
+│       └── main/
+│           ├── java/com/nbr/lpco/
+│           │   ├── LpcoApplication.java           # Spring Boot entry point
+│           │   ├── controller/
+│           │   │   └── LpcoController.java        # 4 REST endpoints
+│           │   ├── service/
+│           │   │   └── LpcoService.java           # Business logic, inter-module calls
+│           │   ├── entity/
+│           │   │   └── Application.java           # JPA entity (applications table)
+│           │   ├── repository/
+│           │   │   └── ApplicationRepository.java # Spring Data JPA repository
+│           │   └── dto/
+│           │       ├── ApplicationRequest.java    # POST body for create application
+│           │       ├── PaymentRequest.java        # Payload sent to Payment module
+│           │       └── ReviewRequest.java         # Payload sent to OGA module
+│           └── resources/
+│               └── lpco.properties               # Port 8081, H2 datasource, module URLs
+│
+├── payment-module/                          # Payment Service (Port 8082)
+│   ├── build.gradle                         # Module Gradle build + bootRun config
+│   ├── settings.gradle                      # Standalone project name: payment-module
+│   └── src/
+│       └── main/
+│           ├── java/com/nbr/payment/
+│           │   ├── PaymentApplication.java        # Spring Boot entry point
+│           │   ├── controller/
+│           │   │   └── PaymentController.java     # 2 REST endpoints
+│           │   ├── service/
+│           │   │   └── PaymentService.java        # Business logic, LPCO callback
+│           │   ├── entity/
+│           │   │   └── Payment.java               # JPA entity (payments table)
+│           │   ├── repository/
+│           │   │   └── PaymentRepository.java     # Spring Data JPA repository
+│           │   └── dto/
+│           │       └── PaymentRequest.java        # POST body (applicationId, amount)
+│           └── resources/
+│               └── payment.properties            # Port 8082, H2 datasource, LPCO URL
+│
+├── oga-module/                              # OGA Service (Port 8083)
+│   ├── build.gradle                         # Module Gradle build + bootRun config
+│   ├── settings.gradle                      # Standalone project name: oga-module
+│   └── src/
+│       └── main/
+│           ├── java/com/nbr/oga/
+│           │   ├── OgaApplication.java            # Spring Boot entry point
+│           │   ├── controller/
+│           │   │   └── OgaController.java         # 3 REST endpoints
+│           │   ├── service/
+│           │   │   └── OgaService.java            # Business logic, LPCO callback
+│           │   ├── entity/
+│           │   │   └── Review.java                # JPA entity (reviews table)
+│           │   ├── repository/
+│           │   │   └── ReviewRepository.java      # Spring Data JPA repository
+│           │   └── dto/
+│           │       ├── ReviewRequest.java         # POST body for create review
+│           │       └── ApprovalRequest.java       # PUT body (status field)
+│           └── resources/
+│               └── oga.properties               # Port 8083, H2 datasource, LPCO URL
+│
+├── Postman_Collection.json                  # All API endpoints — import into Postman
+├── START_HERE.md                            # Entry point — quick start & overview
+├── QUICK_START.md                           # Fast setup with PowerShell & cURL examples
+├── TESTING_GUIDE.md                         # Step-by-step test walkthrough
+├── ARCHITECTURE.md                          # System design & flow diagrams
+├── IMPLEMENTATION_SUMMARY.md               # Requirements checklist & schema reference
+├── TRAINING_TASKS.md                        # 14 trainee exercises (Tasks 1–14)
+├── README.md                                # Comprehensive reference documentation
+├── HELP.md                                  # Troubleshooting reference
+└── INDEX.md                                 # Documentation index
+
+
+TECHNOLOGY STACK:
+=================
+  Java 21
+  Spring Boot 3.2.1
+  Spring Web (REST APIs)
+  Spring Data JPA / Hibernate
+  H2 In-Memory Database (separate DB per module)
+  Lombok
+  Gradle 8.x (multi-module build)
+  RestTemplate (inter-module HTTP calls)
+
+
+HOW TO RUN:
+===========
+
+  Option 1 — Single command (all three modules in one JVM):
+
+    ./gradlew bootRun                        # from project root
+    OR open MicroserviceApplication.java in IDE and click Run
+
+  Option 2 — Separate terminals (each module individually):
+
+    Terminal 1:   ./gradlew :payment-module:bootRun
+    Terminal 2:   ./gradlew :oga-module:bootRun
+    Terminal 3:   ./gradlew :lpco-module:bootRun
+
+  Note: When running individually, start Payment and OGA before LPCO
+        so inter-module calls succeed on LPCO startup.
+
+
+API ENDPOINTS SUMMARY:
+======================
+
+  LPCO Module (8081):
+    POST   /api/applications              Create application (auto-triggers payment)
+    GET    /api/applications/{id}         Get application by ID
+    PUT    /api/applications/{id}/paid    Mark PAID   (called by Payment module)
+    PUT    /api/applications/{id}/approved Mark APPROVED/REJECTED (called by OGA module)
+
+  Payment Module (8082):
+    POST   /api/payments                  Create payment (called by LPCO module)
+    PUT    /api/payments/{id}/complete    Complete payment (notifies LPCO)
+
+  OGA Module (8083):
+    POST   /api/reviews                   Create review (called by LPCO module)
+    GET    /api/reviews                   Get all reviews
+    PUT    /api/reviews/{id}/approve      Approve or reject (notifies LPCO)
+
+
+DATABASE SCHEMAS:
+=================
+
+  LPCO Database (lpco_db) — jdbc:h2:mem:lpco_db
+    APPLICATIONS table:
+      id             BIGINT PRIMARY KEY AUTO_INCREMENT
+      applicant_name VARCHAR(255) NOT NULL
+      product_name   VARCHAR(255) NOT NULL
+      status         VARCHAR(20)  NOT NULL  -- PENDING | PAID | APPROVED | REJECTED
+
+  Payment Database (payment_db) — jdbc:h2:mem:payment_db
+    PAYMENTS table:
+      id             BIGINT  PRIMARY KEY AUTO_INCREMENT
+      application_id BIGINT  NOT NULL
+      amount         DOUBLE  NOT NULL
+      status         VARCHAR(20) NOT NULL   -- PENDING | COMPLETED
+
+  OGA Database (oga_db) — jdbc:h2:mem:oga_db
+    REVIEWS table:
+      id             BIGINT      PRIMARY KEY AUTO_INCREMENT
+      application_id BIGINT      NOT NULL
+      status         VARCHAR(20) NOT NULL   -- PENDING | APPROVED | REJECTED
+
+  Note: All databases are H2 in-memory. Data is wiped on every restart.
+        Tables are auto-created by Hibernate (ddl-auto=update).
+
+
+H2 CONSOLE ACCESS:
+==================
+  LPCO:    http://localhost:8081/h2-console   JDBC URL: jdbc:h2:mem:lpco_db
+  Payment: http://localhost:8082/h2-console   JDBC URL: jdbc:h2:mem:payment_db
+  OGA:     http://localhost:8083/h2-console   JDBC URL: jdbc:h2:mem:oga_db
+  Username: sa     Password: (leave blank)
+
+
+CONFIGURATION FILES:
+====================
+  Each module loads its own named properties file, not application.properties.
+  This prevents classpath conflicts when all three run in the same JVM.
+
+  lpco-module/src/main/resources/lpco.properties
+    server.port=8081
+    spring.datasource.url=jdbc:h2:mem:lpco_db
+    payment.url=http://localhost:8082
+    oga.url=http://localhost:8083
+    spring.jmx.default-domain=lpco
+
+  payment-module/src/main/resources/payment.properties
+    server.port=8082
+    spring.datasource.url=jdbc:h2:mem:payment_db
+    lpco.url=http://localhost:8081
+    spring.jmx.default-domain=payment
+
+  oga-module/src/main/resources/oga.properties
+    server.port=8083
+    spring.datasource.url=jdbc:h2:mem:oga_db
+    lpco.url=http://localhost:8081
+    spring.jmx.default-domain=oga
+
+
+COMPLETE FLOW:
+==============
+  1. User creates application  →  LPCO saves it (status: PENDING)
+  2. LPCO auto-calls Payment   →  Payment created (status: PENDING, amount: $100)
+  3. User completes payment    →  Payment updated (status: COMPLETED)
+  4. Payment notifies LPCO     →  Application updated (status: PAID)
+  5. LPCO auto-calls OGA       →  Review created (status: PENDING)
+  6. User approves/rejects     →  Review updated (status: APPROVED or REJECTED)
+  7. OGA notifies LPCO         →  Application updated (status: APPROVED or REJECTED)
+
+
+DESIGN PATTERNS:
+================
+  Constructor-based Dependency Injection (@Autowired on constructors)
+  Service Layer Pattern (business logic isolated in *Service classes)
+  Repository Pattern (data access via Spring Data JPA)
+  DTO Pattern (ApplicationRequest, PaymentRequest, ReviewRequest, ApprovalRequest)
+  RESTful API Design (resource-based URLs, standard HTTP verbs)
+  Externalized Configuration (URLs and ports in .properties files, injected via @Value)

@@ -1,0 +1,321 @@
+{
+  "info": {
+    "name": "Three-Module Trade System",
+    "description": "Complete API collection for LPCO, Payment, and OGA modules",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "LPCO Module (8081)",
+      "item": [
+        {
+          "name": "1. Create Application",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"applicantName\": \"John Doe\",\n  \"productName\": \"Laptop\"\n}"
+            },
+            "url": {
+              "raw": "http://localhost:8081/api/applications",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8081",
+              "path": ["api", "applications"]
+            },
+            "description": "Create a new application. This will automatically create a payment in the Payment module."
+          }
+        },
+        {
+          "name": "2. Get Application by ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8081/api/applications/1",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8081",
+              "path": ["api", "applications", "1"]
+            },
+            "description": "Retrieve application details by ID"
+          }
+        },
+        {
+          "name": "3. Update to PAID (Internal)",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8081/api/applications/1/paid",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8081",
+              "path": ["api", "applications", "1", "paid"]
+            },
+            "description": "Called automatically by Payment module. Manual test only."
+          }
+        },
+        {
+          "name": "4. Update to APPROVED (Internal)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"APPROVED\"\n}"
+            },
+            "url": {
+              "raw": "http://localhost:8081/api/applications/1/approved",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8081",
+              "path": ["api", "applications", "1", "approved"]
+            },
+            "description": "Called automatically by OGA module. Manual test only."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Payment Module (8082)",
+      "item": [
+        {
+          "name": "1. Create Payment (Internal)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"applicationId\": 1,\n  \"amount\": 100.0\n}"
+            },
+            "url": {
+              "raw": "http://localhost:8082/api/payments",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8082",
+              "path": ["api", "payments"]
+            },
+            "description": "Called automatically by LPCO module. Manual test only."
+          }
+        },
+        {
+          "name": "2. Complete Payment",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8082/api/payments/1/complete",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8082",
+              "path": ["api", "payments", "1", "complete"]
+            },
+            "description": "Complete payment. This will notify LPCO to update status to PAID and create a review in OGA."
+          }
+        }
+      ]
+    },
+    {
+      "name": "OGA Module (8083)",
+      "item": [
+        {
+          "name": "1. Create Review (Internal)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"applicationId\": 1\n}"
+            },
+            "url": {
+              "raw": "http://localhost:8083/api/reviews",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8083",
+              "path": ["api", "reviews"]
+            },
+            "description": "Called automatically by LPCO module. Manual test only."
+          }
+        },
+        {
+          "name": "2. Get All Reviews",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8083/api/reviews",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8083",
+              "path": ["api", "reviews"]
+            },
+            "description": "Retrieve all reviews"
+          }
+        },
+        {
+          "name": "3. Approve Review",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"APPROVED\"\n}"
+            },
+            "url": {
+              "raw": "http://localhost:8083/api/reviews/1/approve",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8083",
+              "path": ["api", "reviews", "1", "approve"]
+            },
+            "description": "Approve a review. This will notify LPCO to update application status to APPROVED."
+          }
+        },
+        {
+          "name": "3. Reject Review",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"REJECTED\"\n}"
+            },
+            "url": {
+              "raw": "http://localhost:8083/api/reviews/1/approve",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8083",
+              "path": ["api", "reviews", "1", "approve"]
+            },
+            "description": "Reject a review. This will notify LPCO to update application status to REJECTED."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Complete Flow Test",
+      "item": [
+        {
+          "name": "Step 1: Create Application",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"applicantName\": \"Jane Smith\",\n  \"productName\": \"Smartphone\"\n}"
+            },
+            "url": {
+              "raw": "http://localhost:8081/api/applications",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8081",
+              "path": ["api", "applications"]
+            }
+          }
+        },
+        {
+          "name": "Step 2: Complete Payment",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8082/api/payments/1/complete",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8082",
+              "path": ["api", "payments", "1", "complete"]
+            }
+          }
+        },
+        {
+          "name": "Step 3: Check Application Status (PAID)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8081/api/applications/1",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8081",
+              "path": ["api", "applications", "1"]
+            }
+          }
+        },
+        {
+          "name": "Step 4: Approve Review",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"APPROVED\"\n}"
+            },
+            "url": {
+              "raw": "http://localhost:8083/api/reviews/1/approve",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8083",
+              "path": ["api", "reviews", "1", "approve"]
+            }
+          }
+        },
+        {
+          "name": "Step 5: Check Final Status (APPROVED)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8081/api/applications/1",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8081",
+              "path": ["api", "applications", "1"]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

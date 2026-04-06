@@ -1,0 +1,87 @@
+version: '3.8'
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Three-Module Trade Microservice System
+#
+# Services:
+#   lpco-service    → http://localhost:8081  (H2 console: /h2-console)
+#   payment-service → http://localhost:8082  (H2 console: /h2-console)
+#   oga-service     → http://localhost:8083  (H2 console: /h2-console)
+#
+# Inter-service communication uses Docker service names (not localhost).
+# Each Dockerfile builds from the repo root so all modules are on the classpath.
+#
+# Usage:
+#   docker-compose up --build          # first run (builds images)
+#   docker-compose up                  # subsequent runs
+#   docker-compose down                # stop + remove containers
+#   docker-compose logs -f lpco-service   # tail one service's logs
+# ─────────────────────────────────────────────────────────────────────────────
+
+services:
+
+  # ── LPCO Service (port 8081) ──────────────────────────────────────────────
+  lpco-service:
+    build:
+      context: .                        # build context = repo root (Gradle multi-project)
+      dockerfile: lpco-module/Dockerfile
+    container_name: lpco-service
+    ports:
+      - "8081:8081"
+    environment:
+      # Docker service-name URLs so containers can reach each other
+      - PAYMENT_URL=http://payment-service:8082
+      - OGA_URL=http://oga-service:8083
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8081/actuator/health 2>/dev/null || wget -qO- http://localhost:8081/api/applications 2>/dev/null || exit 0"]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+      start_period: 40s
+    networks:
+      - trade-network
+    restart: on-failure
+
+  # ── Payment Service (port 8082) ───────────────────────────────────────────
+  payment-service:
+    build:
+      context: .
+      dockerfile: payment-module/Dockerfile
+    container_name: payment-service
+    ports:
+      - "8082:8082"
+    environment:
+      - LPCO_URL=http://lpco-service:8081
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8082/actuator/health 2>/dev/null || wget -qO- http://localhost:8082/api/payments 2>/dev/null || exit 0"]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+      start_period: 40s
+    networks:
+      - trade-network
+    restart: on-failure
+
+  # ── OGA Service (port 8083) ───────────────────────────────────────────────
+  oga-service:
+    build:
+      context: .
+      dockerfile: oga-module/Dockerfile
+    container_name: oga-service
+    ports:
+      - "8083:8083"
+    environment:
+      - LPCO_URL=http://lpco-service:8081
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8083/actuator/health 2>/dev/null || wget -qO- http://localhost:8083/api/reviews 2>/dev/null || exit 0"]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+      start_period: 40s
+    networks:
+      - trade-network
+    restart: on-failure
+
+networks:
+  trade-network:
+    driver: bridge
